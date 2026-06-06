@@ -1,0 +1,26 @@
+# Local QA/temp files
+.qa/
+.qa-*
+
+# Java/Maven
+backend/target/
+
+# Node/Vite
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+
+# Logs
+*.log
+logs/
+
+# Environment/local config
+.env
+.env.*
+!.env.example
+
+# IDE/OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

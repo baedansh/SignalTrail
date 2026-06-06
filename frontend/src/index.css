@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #060b12;
+  --bg-soft: #0b1422;
+  --card: rgba(12, 24, 42, 0.55);
+  --card-strong: rgba(9, 19, 34, 0.85);
+  --ink: #e6edf8;
+  --muted: #8ea0be;
+  --border: rgba(148, 163, 184, 0.25);
+  --primary: #22d3ee;
+  --primary-strong: #0ea5e9;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { min-height: 100%; }
+body {
+  margin: 0;
+  font-family: "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 10% -10%, rgba(14, 165, 233, 0.22), transparent 40%),
+    radial-gradient(circle at 90% 0%, rgba(45, 212, 191, 0.2), transparent 38%),
+    linear-gradient(180deg, #04070d 0%, #070f1d 100%);
+}
+
+.card {
+  @apply rounded-3xl border shadow-2xl;
+  background: var(--card);
+  border-color: var(--border);
+  backdrop-filter: blur(18px);
+}
+.card-strong { background: var(--card-strong); }
+.card-pad { @apply p-4 md:p-6; }
+
+.input {
+  @apply w-full rounded-2xl border px-4 py-2.5 text-sm outline-none transition;
+  color: var(--ink);
+  background: rgba(13, 24, 40, 0.88);
+  border-color: rgba(148, 163, 184, 0.3);
+}
+.input::placeholder { color: #7185a5; }
+.input:focus { box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.4); }
+
+.btn { @apply inline-flex items-center justify-center rounded-2xl px-4 py-2.5 text-sm font-semibold transition; }
+.btn-primary {
+  color: #03131d;
+  background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+}
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-muted { @apply text-slate-200 hover:text-white; background: rgba(30, 41, 59, 0.65); }
+.badge { @apply rounded-full px-2.5 py-1 text-xs font-semibold; }
+
+.skeleton {
+  background: linear-gradient(90deg, rgba(71,85,105,0.35), rgba(100,116,139,0.35), rgba(71,85,105,0.35));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
