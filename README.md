@@ -223,10 +223,6 @@ SignalTrail converts ordered station points into route segments. Reports submitt
 
 ## Project Description 
 
-SignalTrail is a full-stack train route and mobile network intelligence platform. It combines simulated train running status with carrier-specific route heatmaps, crowdsourced signal reports, tower overlays, route snapping, dead-zone alerts, JWT authentication, admin moderation, analytics, and Dockerized local deployment for a polished civic-tech MVP.
-
-## Project Description 
-
 SignalTrail is a production-style full-stack web application that helps rail passengers anticipate mobile network loss on rural and intercity train routes. Users search a train, select a carrier, and view current train position, station timeline, tower overlays, and network quality drawn directly on the route as colored heatmap segments. The backend supports JWT authentication, admin workflows, route snapping for crowdsourced reports, dead-zone prediction, analytics APIs, Swagger documentation, PostgreSQL/PostGIS-ready persistence, Redis, and Docker Compose. The MVP ships with realistic demo data while keeping provider architecture ready for external railway and telecom integrations.
 
 ## Resume Highlights
