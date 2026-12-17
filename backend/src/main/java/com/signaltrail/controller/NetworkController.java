@@ -28,8 +28,9 @@ public class NetworkController {
       @RequestParam String trainNumber,
       @RequestParam Carrier carrier,
       @RequestParam Integer currentSegmentIndex,
-      @RequestParam(required = false) Double speedKmph
+      @RequestParam(required = false) Double speedKmph,
+      @RequestParam(required = false) Double progressPercent
   ) {
-    return networkHeatmapService.routeAlerts(trainNumber, carrier, currentSegmentIndex, speedKmph);
+    return networkHeatmapService.routeAlerts(trainNumber, carrier, currentSegmentIndex, speedKmph, progressPercent);
   }
 }

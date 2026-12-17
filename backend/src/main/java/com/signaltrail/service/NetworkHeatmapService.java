@@ -62,6 +62,11 @@ public class NetworkHeatmapService {
   }
 
   public RouteAlertsResponseDto routeAlerts(String trainNumber, Carrier carrier, Integer currentSegmentIndex, Double speedKmph) {
+    return routeAlerts(trainNumber, carrier, currentSegmentIndex, speedKmph, null);
+  }
+
+  public RouteAlertsResponseDto routeAlerts(String trainNumber, Carrier carrier, Integer currentSegmentIndex,
+                                             Double speedKmph, Double progressPercent) {
     List<RouteHeatmapSegmentDto> segments = routeHeatmap(trainNumber, carrier);
     if (segments.isEmpty()) {
       return new RouteAlertsResponseDto("UNKNOWN", null, null, null, null, "No route data available");
@@ -71,9 +76,16 @@ public class NetworkHeatmapService {
     RouteHeatmapSegmentDto current = segments.get(currentIndex);
     double speed = speedKmph == null || speedKmph <= 0 ? 55.0 : speedKmph;
 
+    double position = current.distanceFromSourceKm();
+    if (progressPercent != null) {
+      var points = trainRouteService.route(trainNumber);
+      position = GeoUtil.clamp(points.getLast().distanceFromSourceKm() * progressPercent / 100,
+          position, points.get(currentIndex + 1).distanceFromSourceKm());
+    }
+    boolean offline = "NO_NETWORK".equals(current.status());
     RouteHeatmapSegmentDto nextRed = null;
     for (int i = currentIndex + 1; i < segments.size(); i++) {
-      if ("NO_NETWORK".equals(segments.get(i).status())) {
+      if (!offline && "NO_NETWORK".equals(segments.get(i).status())) {
         nextRed = segments.get(i);
         break;
       }
@@ -81,24 +93,17 @@ public class NetworkHeatmapService {
 
     RouteHeatmapSegmentDto nextGreen = null;
     for (int i = currentIndex + 1; i < segments.size(); i++) {
-      if ("GOOD".equals(segments.get(i).status())) {
+      if ((offline || (nextRed != null && i > nextRed.segmentIndex())) && "GOOD".equals(segments.get(i).status())) {
         nextGreen = segments.get(i);
         break;
       }
     }
 
-    Double deadDist = nextRed == null ? null : Math.max(0, nextRed.distanceFromSourceKm() - current.distanceFromSourceKm());
+    Double deadDist = nextRed == null ? null : Math.max(0, nextRed.distanceFromSourceKm() - position);
     Integer deadEta = deadDist == null ? null : (int) Math.round((deadDist / speed) * 60);
 
-    Double returnDist;
-    Integer returnEta;
-    if ("NO_NETWORK".equals(current.status())) {
-      returnDist = nextGreen == null ? null : Math.max(0, nextGreen.distanceFromSourceKm() - current.distanceFromSourceKm());
-      returnEta = returnDist == null ? null : (int) Math.round((returnDist / speed) * 60);
-    } else {
-      returnDist = nextGreen == null ? null : Math.max(0, nextGreen.distanceFromSourceKm() - current.distanceFromSourceKm());
-      returnEta = returnDist == null ? null : (int) Math.round((returnDist / speed) * 60);
-    }
+    Double returnDist = nextGreen == null ? null : Math.max(0, nextGreen.distanceFromSourceKm() - position);
+    Integer returnEta = returnDist == null ? null : (int) Math.round(returnDist / speed * 60);
 
     String message;
     if (deadDist != null && deadEta != null && deadDist > 0) {
@@ -106,7 +111,7 @@ public class NetworkHeatmapService {
     } else if ("NO_NETWORK".equals(current.status()) && returnDist != null) {
       message = "Network likely returns in " + round(returnDist) + " km / " + returnEta + " min";
     } else {
-      message = "Stable coverage in the immediate upcoming route";
+      message = offline ? "No network. Return time unknown." : "No further dead zone reported.";
     }
 
     return new RouteAlertsResponseDto(current.status(), roundOrNull(deadDist), deadEta, roundOrNull(returnDist), returnEta, message);
