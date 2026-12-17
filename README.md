@@ -94,7 +94,7 @@ Prerequisites:
 Clone and configure:
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/signaltrail.git
+git clone https://github.com/baedansh/SignalTrail.git signaltrail
 cd signaltrail
 cp .env.example .env
 ```
@@ -121,7 +121,7 @@ Stop:
 docker compose down
 ```
 
-Reset local database:
+Only for disposable data, the following deletes the entire Compose database volume:
 
 ```bash
 docker compose down -v
@@ -136,18 +136,23 @@ Start infrastructure:
 docker compose up -d postgres redis
 ```
 
-Run backend:
+Run backend from the repository root in Bash. Use shell-safe values in your trusted local .env:
 
 ```bash
+set -a
+source .env
+set +a
+export DB_NAME="$POSTGRES_DB" DB_USER="$POSTGRES_USER" DB_PASSWORD="$POSTGRES_PASSWORD"
 cd backend
+chmod +x mvnw
 ./mvnw spring-boot:run
 ```
 
-Run frontend:
+Run frontend from the repository root in another terminal using Node 22.13+:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 

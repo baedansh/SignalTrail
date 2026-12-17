@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffectEvent, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import type { Carrier, RouteAlerts, TrainRunningStatus } from '../types';
 
@@ -16,7 +16,7 @@ export default function SimulationPage({ carrier, setCarrier }: { carrier: Carri
     try {
       const statusRes = await api.get(`/trains/${train}/status?progressPercent=${progress}`);
       setStatus(statusRes.data);
-      const alertsRes = await api.get(`/predictions/route-alerts?trainNumber=${train}&carrier=${carrier}&currentSegmentIndex=${statusRes.data.currentSegmentIndex}&speedKmph=${statusRes.data.speedKmph}`);
+      const alertsRes = await api.get(`/predictions/route-alerts?trainNumber=${train}&carrier=${carrier}&currentSegmentIndex=${statusRes.data.currentSegmentIndex}&progressPercent=${statusRes.data.journeyProgressPercent}&speedKmph=${statusRes.data.speedKmph}`);
       setAlerts(alertsRes.data);
     } catch {
       setError('Simulation failed. Check train number and backend status.');
@@ -25,9 +25,11 @@ export default function SimulationPage({ carrier, setCarrier }: { carrier: Carri
     }
   };
 
+  const runLatest = useEffectEvent(simulate);
   useEffect(() => {
-    simulate();
-  }, []);
+    const timer = setTimeout(runLatest, 200);
+    return () => clearTimeout(timer);
+  }, [train, carrier, progress]);
 
   return (
     <div className='space-y-4'>
