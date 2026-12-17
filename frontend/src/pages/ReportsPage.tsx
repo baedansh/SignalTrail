@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffectEvent, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { getTokenRole } from '../utils/auth';
 
@@ -23,10 +23,9 @@ export default function ReportsPage() {
   const [trainFilter, setTrainFilter] = useState('');
 
   const load = async () => {
-    setLoading(true);
-    setError(null);
     try {
       const x = await api.get('/reports');
+      setError(null);
       setReports(x.data || []);
     } catch {
       setError('Could not load reports.');
@@ -35,23 +34,23 @@ export default function ReportsPage() {
     }
   };
 
+  const fetchReports = useEffectEvent(load);
   useEffect(() => {
-    if (role === 'ADMIN') load();
-    else setLoading(false);
+    if (role !== 'ADMIN') return;
+    const timer = setTimeout(fetchReports, 0);
+    return () => clearTimeout(timer);
   }, [role]);
 
   if (role !== 'ADMIN') {
     return <section className='card card-pad'><h2 className='text-xl font-semibold'>Reports Management</h2><p className='mt-3 text-sm text-red-300'>Admin access required.</p></section>;
   }
 
-  const filtered = useMemo(() => {
-    return reports.filter((r) => {
+  const filtered = reports.filter((r) => {
       if (carrierFilter !== 'ALL' && r.carrier !== carrierFilter) return false;
       if (statusFilter !== 'ALL' && r.signalStatus !== statusFilter) return false;
       if (trainFilter.trim() && !r.trainNumber.toLowerCase().includes(trainFilter.trim().toLowerCase())) return false;
       return true;
     });
-  }, [reports, carrierFilter, statusFilter, trainFilter]);
 
   const toggleVerify = async (report: Report) => {
     try {

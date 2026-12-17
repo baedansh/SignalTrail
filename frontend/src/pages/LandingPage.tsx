@@ -16,11 +16,11 @@ export default function LandingPage({ carrier, setCarrier }: { carrier: string; 
         </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-2">
-          {['JIO', 'AIRTEL', 'VI', 'BSNL'].map((c) => (
+          {(['JIO', 'AIRTEL', 'VI', 'BSNL'] as const).map((c) => (
             <button
               key={c}
               className={`rounded-2xl border px-4 py-2 text-sm ${carrier === c ? 'border-cyan-300 bg-cyan-400/20 text-cyan-100' : 'border-white/10 bg-white/5 text-slate-300'}`}
-              onClick={() => setCarrier(c as any)}
+              onClick={() => setCarrier(c)}
             >
               {c}
             </button>

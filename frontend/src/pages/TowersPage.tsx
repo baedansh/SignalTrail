@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffectEvent, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import type { Carrier, Tower } from '../types';
 import { getTokenRole } from '../utils/auth';
@@ -32,10 +32,9 @@ export default function TowersPage({ carrier }: { carrier: Carrier }) {
   const [editingId, setEditingId] = useState<number | null>(null);
 
   const load = async () => {
-    setLoading(true);
-    setError(null);
     try {
-      const r = await api.get(`/towers?carrier=${carrier}`);
+      const r = await api.get('/towers');
+      setError(null);
       setTowers(r.data || []);
     } catch {
       setError('Could not load towers.');
@@ -44,10 +43,12 @@ export default function TowersPage({ carrier }: { carrier: Carrier }) {
     }
   };
 
+  const fetchTowers = useEffectEvent(load);
   useEffect(() => {
-    setForm((prev) => ({ ...prev, carrier }));
-    load();
-  }, [carrier]);
+    if (role !== 'ADMIN') return;
+    const timer = setTimeout(fetchTowers, 0);
+    return () => clearTimeout(timer);
+  }, [carrier, role]);
 
   if (role !== 'ADMIN') {
     return <section className='card card-pad'><h2 className='text-xl font-semibold'>Tower Management</h2><p className='mt-3 text-sm text-red-300'>Admin access required.</p></section>;
@@ -86,7 +87,7 @@ export default function TowersPage({ carrier }: { carrier: Carrier }) {
   };
 
   return <section className='card card-pad space-y-4'>
-    <h2 className='text-xl font-semibold'>Tower Management ({carrier})</h2>
+    <h2 className='text-xl font-semibold'>Tower Management</h2>
 
     <div className='grid gap-2 md:grid-cols-3'>
       <select className='input' value={form.carrier} onChange={(e) => setForm({ ...form, carrier: e.target.value as Carrier })}>

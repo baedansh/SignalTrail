@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffectEvent, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { MapContainer, TileLayer, CircleMarker, Popup, Polyline, Circle, Marker, useMap } from 'react-leaflet';
 import type { Bubble, Carrier, RouteAlerts, RouteHeatmapSegment, RoutePoint, Tower, TrainProfile, TrainRunningStatus, TrainSearchResult } from '../types';
@@ -6,13 +6,6 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useSearchParams } from 'react-router-dom';
 
-const MapContainerAny: any = MapContainer;
-const TileLayerAny: any = TileLayer;
-const CircleMarkerAny: any = CircleMarker;
-const PopupAny: any = Popup;
-const PolylineAny: any = Polyline;
-const CircleAny: any = Circle;
-const MarkerAny: any = Marker;
 
 const trainIcon = L.divIcon({
   className: '',
@@ -35,8 +28,8 @@ function FitToRoute({ route }: { route: RoutePoint[] }) {
 
 export default function MapPage({ carrier, setCarrier }: { carrier: Carrier; setCarrier: (c: Carrier) => void }) {
   const [searchParams] = useSearchParams();
-  const [query, setQuery] = useState('11055');
-  const [trainNumber, setTrainNumber] = useState('11055');
+  const [query, setQuery] = useState(searchParams.get('train') || '11055');
+  const [trainNumber, setTrainNumber] = useState(searchParams.get('train') || '11055');
 
   const [profile, setProfile] = useState<TrainProfile | null>(null);
   const [route, setRoute] = useState<RoutePoint[]>([]);
@@ -84,7 +77,7 @@ export default function MapPage({ carrier, setCarrier }: { carrier: Carrier; set
       setTowers(towerRes.data);
       setBubbles(bubbleRes.data);
 
-      const alertsRes = await api.get(`/predictions/route-alerts?trainNumber=${tn}&carrier=${c}&currentSegmentIndex=${statusRes.data.currentSegmentIndex}&speedKmph=${statusRes.data.speedKmph}`);
+      const alertsRes = await api.get(`/predictions/route-alerts?trainNumber=${tn}&carrier=${c}&currentSegmentIndex=${statusRes.data.currentSegmentIndex}&progressPercent=${statusRes.data.journeyProgressPercent}&speedKmph=${statusRes.data.speedKmph}`);
       setAlerts(alertsRes.data);
     } catch {
       setError('Unable to load train dashboard. Try another train number or check backend status.');
@@ -93,16 +86,10 @@ export default function MapPage({ carrier, setCarrier }: { carrier: Carrier; set
     }
   };
 
+  const refreshDashboard = useEffectEvent(() => loadDashboard(trainNumber, carrier));
   useEffect(() => {
-    const trainFromQuery = searchParams.get('train');
-    if (trainFromQuery) {
-      setQuery(trainFromQuery);
-      setTrainNumber(trainFromQuery);
-    }
-  }, [searchParams]);
-
-  useEffect(() => {
-    loadDashboard(trainNumber, carrier);
+    const timer = setTimeout(refreshDashboard, 100);
+    return () => clearTimeout(timer);
   }, [trainNumber, carrier]);
 
   const searchTrain = async () => {
@@ -159,7 +146,7 @@ export default function MapPage({ carrier, setCarrier }: { carrier: Carrier; set
           <p className='text-xs uppercase tracking-[0.2em] text-cyan-300'>Journey Simulator</p>
           <input className='mt-3 w-full accent-cyan-400' type='range' min={0} max={100} step={1} value={simProgress ?? status?.journeyProgressPercent ?? 0} onChange={(e) => setSimProgress(+e.target.value)} />
           <div className='mt-2 flex gap-2'>
-            <button className='btn btn-muted flex-1' onClick={() => setSimProgress(null)}>Live</button>
+            <button className='btn btn-muted flex-1' onClick={() => { setSimProgress(null); loadDashboard(trainNumber, carrier, null); }}>Live</button>
             <button className='btn btn-primary flex-1' onClick={() => loadDashboard(trainNumber, carrier, simProgress)}>Apply</button>
           </div>
         </section>
@@ -174,7 +161,7 @@ export default function MapPage({ carrier, setCarrier }: { carrier: Carrier; set
           ].map(([label, value, setter]) => (
             <label key={label as string} className='flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-sm'>
               <span>{label as string}</span>
-              <input type='checkbox' checked={value as boolean} onChange={(e) => (setter as any)(e.target.checked)} />
+              <input type='checkbox' checked={value as boolean} onChange={(e) => (setter as (v:boolean)=>void)(e.target.checked)} />
             </label>
           ))}
         </section>
@@ -200,17 +187,17 @@ export default function MapPage({ carrier, setCarrier }: { carrier: Carrier; set
 
         <div className='grid gap-4 xl:grid-cols-[1fr_340px]'>
           <section className='card overflow-hidden'>
-            <MapContainerAny center={[22.5, 80.0]} zoom={5} style={{ height: '72vh', minHeight: '460px' }}>
-              <TileLayerAny url='https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png' />
+            <MapContainer center={[22.5, 80.0]} zoom={5} style={{ height: '72vh', minHeight: '460px' }}>
+              <TileLayer url='https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png' />
               <FitToRoute route={route} />
 
               {heatmap.map((seg) => (
-                <PolylineAny
+                <Polyline
                   key={`seg-${seg.segmentIndex}`}
                   positions={[[seg.fromLat, seg.fromLng], [seg.toLat, seg.toLng]]}
                   pathOptions={{ color: segmentColor(seg.status), weight: 7, opacity: 0.9 }}
                 >
-                  <PopupAny>
+                  <Popup>
                     <div className='space-y-1 text-xs'>
                       <div><b>{carrier}</b> segment #{seg.segmentIndex}</div>
                       <div>Status: {seg.status}</div>
@@ -220,46 +207,46 @@ export default function MapPage({ carrier, setCarrier }: { carrier: Carrier; set
                       <div>Distance: {seg.distanceFromSourceKm} km</div>
                       <div>Nearest station: {seg.nearestStation}</div>
                     </div>
-                  </PopupAny>
-                </PolylineAny>
+                  </Popup>
+                </Polyline>
               ))}
 
               {showStations && route.map((p) => (
-                <CircleMarkerAny key={`st-${p.pointOrder}`} center={[p.latitude, p.longitude]} radius={4} pathOptions={{ color: '#cbd5e1', fillOpacity: 0.7 }}>
-                  <PopupAny>{p.stationCode} - {p.stationName}<br />Day {p.dayNumber} | {p.scheduledArrival}</PopupAny>
-                </CircleMarkerAny>
+                <CircleMarker key={`st-${p.pointOrder}`} center={[p.latitude, p.longitude]} radius={4} pathOptions={{ color: '#cbd5e1', fillOpacity: 0.7 }}>
+                  <Popup>{p.stationCode} - {p.stationName}<br />Day {p.dayNumber} | {p.scheduledArrival}</Popup>
+                </CircleMarker>
               ))}
 
               {currentMarker && (
-                <MarkerAny position={currentMarker} icon={trainIcon}>
-                  <PopupAny>
+                <Marker position={currentMarker} icon={trainIcon}>
+                  <Popup>
                     <div className='text-xs'>
                       <div><b>{profile?.trainNumber} running</b></div>
                       <div>{status ? `${status.lastStation} -> ${status.nextStation}` : '-'}</div>
                       <div>{status?.speedKmph} km/h</div>
                       <div>{status?.delayMinutes} min delay</div>
                     </div>
-                  </PopupAny>
-                </MarkerAny>
+                  </Popup>
+                </Marker>
               )}
 
               {showBubbles && bubbles.map((b, i) => (
-                <CircleMarkerAny key={`b-${i}`} center={[b.latitude, b.longitude]} radius={4 + Math.min(9, b.reportCount)} pathOptions={{ color: segmentColor(b.signalStatus), fillOpacity: 0.3 }}>
-                  <PopupAny>{b.signalStatus} | {b.averageSignalStrength.toFixed(1)} dBm | {b.reportCount} reports</PopupAny>
-                </CircleMarkerAny>
+                <CircleMarker key={`b-${i}`} center={[b.latitude, b.longitude]} radius={4 + Math.min(9, b.reportCount)} pathOptions={{ color: segmentColor(b.signalStatus), fillOpacity: 0.3 }}>
+                  <Popup>{b.signalStatus} | {b.averageSignalStrength.toFixed(1)} dBm | {b.reportCount} reports</Popup>
+                </CircleMarker>
               ))}
 
               {showTowers && towers.map((t) => (
                 <div key={`t-${t.id}`}>
-                  <CircleMarkerAny center={[t.latitude, t.longitude]} radius={5} pathOptions={{ color: '#60a5fa' }}>
-                    <PopupAny>
+                  <CircleMarker center={[t.latitude, t.longitude]} radius={5} pathOptions={{ color: '#60a5fa' }}>
+                    <Popup>
                       {t.towerCode}<br />{t.carrier} {t.technology}<br />Range: {t.rangeKm} km
-                    </PopupAny>
-                  </CircleMarkerAny>
-                  {showCoverage && <CircleAny center={[t.latitude, t.longitude]} radius={t.rangeKm * 1000} pathOptions={{ color: '#3b82f6', fillOpacity: 0.06, opacity: 0.4 }} />}
+                    </Popup>
+                  </CircleMarker>
+                  {showCoverage && <Circle center={[t.latitude, t.longitude]} radius={t.rangeKm * 1000} pathOptions={{ color: '#3b82f6', fillOpacity: 0.06, opacity: 0.4 }} />}
                 </div>
               ))}
-            </MapContainerAny>
+            </MapContainer>
           </section>
 
           <aside className='card card-pad'>
